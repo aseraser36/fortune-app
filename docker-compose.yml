@@ -1,0 +1,42 @@
+version: '3.8'
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: fortune-db
+    restart: unless-stopped
+    networks:
+      - fortune-net
+    env_file:
+      - .env
+    volumes:
+      - fortune_pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fortune_admin -d fortune_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: fortune-api
+    restart: unless-stopped
+    networks:
+      - fortune-net
+    env_file:
+      - ./backend/.env
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8001:8001"
+
+networks:
+  fortune-net:
+    external: true
+
+volumes:
+  fortune_pgdata:
